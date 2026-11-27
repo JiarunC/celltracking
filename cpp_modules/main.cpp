@@ -51,7 +51,7 @@ static pair<vector<vector<int>>, vector<vector<int>>> generate_groups_and_famili
 
 
 int main() {
-    std::filesystem::path dir = "assets/GOWT-Training/01/";
+    std::filesystem::path dir = "assets/GOWT-Training/02/";
     constexpr char ow[] = "Original Images";
     constexpr char nw[] = "New Images";
     vector<string> image_paths;
@@ -72,12 +72,12 @@ int main() {
         seg::apply_threshold(image);
         seg::apply_morph(image);
         seg::prepare_segmentation(image, sure_bg, sure_fg, tbd);
-        seg::segment(image, sure_bg, sure_fg, tbd);
+        seg::segment(image, sure_fg, tbd);
         imshow(ow, original);
         imshow(nw, image);
         moveWindow("Original Images", 0, 0);
-        moveWindow("New Images", 600, 0);
-        waitKey(100);
+        moveWindow("New Images", 1200, 0);
+        waitKey(0);
     }
     return 0;
 }

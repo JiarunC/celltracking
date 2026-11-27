@@ -42,28 +42,29 @@ public:
         assert(sure_fg.type() == sure_bg.type());
         subtract(sure_bg, sure_fg, tbd);
     }
-    static void segment(Mat& src, Mat& sure_bg, Mat& sure_fg, Mat& tbd) {
+    static void segment(Mat &src, Mat &sure_fg, Mat &tbd) {
         Mat markers;
-        auto labels = connectedComponents(sure_fg, markers, 8, CV_16U);
+        auto labels = connectedComponents(sure_fg, markers, 8, CV_32S);
 
-        markers.convertTo(markers, CV_8UC1);
         markers = markers + 1;
+        tbd.convertTo(tbd, CV_32S);
 
         assert(markers.type() == tbd.type());
-        Mat tmp1;
-        // bitwise_not(tbd, tbd);
         subtract(markers, tbd, markers);
 
         cvtColor(src, src, cv::COLOR_GRAY2BGR);
         assert(src.type() == CV_8UC3);
-        markers.convertTo(markers, CV_32SC1);
         watershed(src, markers);
-        src = markers.clone();
-        src = Mat(markers.rows, markers.cols, CV_32UC1, markers.data);
+        // contour pixels are -1 which are wrapped back to UINT_MAX
+        src = Mat(markers.rows, markers.cols, CV_32U, markers.data);
         src.convertTo(src, CV_8UC1);
     }
 
     static void post_processing(Mat& src) {
+
+    }
+
+    static void aio(Mat& src) {
 
     }
 };
