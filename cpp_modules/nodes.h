@@ -74,7 +74,7 @@ struct YNode : TNode{
     // weights on arcs - parallel with links
 
     // multi-purpose arc
-    TNode* parent = nullptr;
+    vector<TNode*> parents = vector<TNode*>();
 };
 
 struct ANode : TNode {
