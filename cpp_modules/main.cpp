@@ -6,6 +6,7 @@
 #include <random>
 #include <filesystem>
 #include <iostream>
+#include <string>
 #include "vis.h"
 #include "seg.h"
 
@@ -51,7 +52,9 @@ static pair<vector<vector<int>>, vector<vector<int>>> generate_groups_and_famili
 
 
 int main() {
-    std::filesystem::path dir = "assets/GOWT-Training/02/";
+    static const std::string hela_dir = "assets/Fluo-N2DL-HeLa";
+    static const std::string gowt_dir = "assets/GOWT-Training";
+    std::filesystem::path dir = hela_dir + "/01";
     constexpr char ow[] = "Original Images";
     constexpr char nw[] = "New Images";
     vector<string> image_paths;
@@ -63,7 +66,10 @@ int main() {
     for (auto const& image_path : image_paths) {
         Mat image;
         cout << image_path << endl;
-        imread(image_path, image, IMREAD_GRAYSCALE);
+        imread(image_path, image, IMREAD_UNCHANGED);
+        normalize(image, image, 0, 255, NORM_MINMAX, CV_8U);
+
+
         images.push_back(image);
         auto original = image.clone();
         Mat sure_bg, sure_fg, tbd;

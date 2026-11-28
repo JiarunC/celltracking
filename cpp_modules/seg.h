@@ -10,21 +10,24 @@ using namespace std;
 class seg {
 public:
     static void apply_blur(Mat& src, const int distance = 11, const double sigma_color = 15, const double sigma_space = 15) {
+        src.convertTo(src, CV_32F);
         const Mat dst = src.clone();
         bilateralFilter(dst, src, distance, sigma_color, sigma_space);
     }
 
     static void apply_threshold(Mat& src) {
+        src.convertTo(src, CV_8U);
         auto th = threshold(src, src, 0, 255, THRESH_BINARY + THRESH_TRIANGLE + THRESH_DRYRUN);
-        threshold(src, src, th * .8, 255, THRESH_BINARY);
+        threshold(src, src, th * .7, 255, THRESH_BINARY);
     }
 
     static void apply_morph(Mat& src) {
-        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(7,7));
-        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(5,5));
+        // needs to be dynamic
+        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
+        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
         morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 1);
-        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 3);
-        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 3);
+        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 2);
+        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 2);
     }
 
     static void prepare_segmentation(Mat& src, Mat& sure_bg, Mat& sure_fg, Mat& tbd) {
@@ -42,7 +45,7 @@ public:
         assert(sure_fg.type() == sure_bg.type());
         subtract(sure_bg, sure_fg, tbd);
     }
-    static void segment(Mat &src, Mat &sure_fg, Mat &tbd) {
+    static void segment(Mat &src, Mat &sure_fg, Mat &tbd, bool display = false) {
         Mat markers;
         auto labels = connectedComponents(sure_fg, markers, 8, CV_32S);
 
@@ -55,16 +58,20 @@ public:
         cvtColor(src, src, cv::COLOR_GRAY2BGR);
         assert(src.type() == CV_8UC3);
         watershed(src, markers);
-        // contour pixels are -1 which are wrapped back to UINT_MAX
-        src = Mat(markers.rows, markers.cols, CV_32U, markers.data);
-        src.convertTo(src, CV_8UC1);
-    }
 
-    static void post_processing(Mat& src) {
-
+        if (display) {
+            // contour pixels are -1 which are wrapped back to UINT_MAX
+            src = Mat(markers.rows, markers.cols, CV_32U, markers.data);
+            src.convertTo(src, CV_16UC1);
+        }
     }
 
     static void aio(Mat& src) {
-
+        apply_blur(src);
+        apply_threshold(src);
+        apply_morph(src);
+        Mat sure_bg, sure_fg, tbd;
+        prepare_segmentation(src, sure_bg, sure_fg, tbd);
+        segment(src, sure_fg, tbd);
     }
 };
