@@ -12,4 +12,11 @@
     Refer to nodes.h
     Every state is a node
     Nodes have forward links and weights
-    
+    Everything is mostly as described in the paper
+
+## Usage
+
+
+## Issues
+    mitosis arcs not added
+    mitosis arcs not updated

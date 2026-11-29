@@ -65,14 +65,18 @@ public:
                         }
                     }
 
-                    node->clear_backward();
+                    if (node->name!='b') {
+                        node->clear_backward();
+                    }
                 }
             }
 
+            cout << trellis.back().back()->partial_sum << endl;
             if (trellis.back().back()->partial_sum <= forest_score) {
-                cout << forest_score;
+                cout << "out" << endl;
                 break;
             }
+            forest_score = trellis.back().back()->partial_sum;
 
             // new path
             paths.emplace_back();
@@ -93,17 +97,8 @@ public:
                     if (parent) {
                         const auto c_parent_node = dynamic_cast<CNode*>(parent);
                         c_parent_node->mitosis = 1;
-
-                        for (size_t i=0;i<y_node->links.size();i++) {
-                            if (y_node->links.at(i) == previous_node) {
-                                // the weight will be updated later
-                                y_node->multi_links.at(i).emplace_back(parent, -1);
-                                break;
-                            }
-                        }
-
                     } else {
-                        const auto c_node = dynamic_cast<CNode*>(cur_node);
+                        const auto c_node = dynamic_cast<CNode*>(previous_node);
                         c_node->enter = 1;
                     }
 
@@ -114,10 +109,6 @@ public:
                     break;
                 }
 
-                // add to path
-                path.emplace_front(cur_node);
-                cur_node = cur_node->backward_pointer;
-
                 // event variable updates
                 if (cur_node->name == 'c') {
                     const auto c_node = dynamic_cast<CNode*>(cur_node);
@@ -127,7 +118,7 @@ public:
                         if (previous_node->name == 'c') {
                             for (size_t i=0;i<c_node->links.size()-1;i++) {
                                 if (c_node->links[i] == previous_node) {
-                                    c_node->migrations[1] = 1;
+                                    c_node->migrations[i] = 1;
                                 }
                             }
                         } else if (previous_node->name == 'x') {
@@ -136,45 +127,118 @@ public:
                     }
 
                 }
+
+                previous_node = cur_node;
+                // add to path
+                path.emplace_front(cur_node);
+                cur_node = cur_node->backward_pointer;
             }
 
             // inefficient - but good starting point
             for (auto it = trellis.begin(); it!=trellis.end(); ++it) {
                 for (const auto& node : *it) {
+                    // A Node update
                     if (node->name == 'a') {
                         size_t i = 0;
                         for (const auto& nf_node : node->links) {
                             if (nf_node->name == 'c') {
                                 const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
+
+                                // 0 count in forest
                                 auto w = log(nf_c_node->pr_c1) - log(nf_c_node->pr_c0);
+
+                                // 1 count
+                                if (nf_c_node->count == 1) {
+                                    w = log(nf_c_node->pr_c2) - log(nf_c_node->pr_c1);
+                                } else {
+                                    // 2 or more count
+                                    w = numeric_limits<double>::lowest();
+                                }
+
                                 node->weights.at(i) = w;
-                            } else {
-                                node->weights.back() = 0.0;
-                            }
+                            } // A to Y is aux and unchanged
                             i++;
                         }
-                    } else if (node->name == 'x') {
-                        auto nf_it = it+1;
-                        node->links.emplace_back(nf_it->back());
-                        node->weights.emplace_back(0.0);
-                    } else if (node->name == 'y') {
-                        const auto y_node = dynamic_cast<YNode*>(node);
+                    } // XNodes are aux and unchanged
+                    // C Node update
+                    else if (node->name == 'c') {
+                        const auto c_node = dynamic_cast<CNode*>(node);
+                        for (size_t i = 0; i < c_node->pr_m.size(); i++) {
+                            const auto nf_c_node = dynamic_cast<CNode*>(c_node->links.at(i));
 
-                        auto nf_it = it+1;
-                        for (const auto& nf_node : *nf_it) {
-                            if (nf_node->name == 'c') {
-                                const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
-                                y_node->links.emplace_back(nf_node);
-                                auto w = log(nf_c_node->pr_i1) - log(nf_c_node->pr_i0)
-                                       + log(nf_c_node->pr_c1) - log(nf_c_node->pr_c0);
-                                y_node->weights.emplace_back(w);
-                            } else if (nf_node->name == 'y' || nf_node->name == 'b') {
-                                y_node->links.emplace_back(nf_node);
-                                y_node->weights.emplace_back(0.0);
+                            if (nf_c_node->count == 0) {
+                                // 0 count in forest
+                                c_node->weights[i] =
+                                log(c_node->pr_m[i])
+                                - log(1.0 - c_node->pr_m[i])
+                                + log(nf_c_node->pr_c1)
+                                - log(nf_c_node->pr_c0);
+                            } else if (nf_c_node->count == 1) {
+                                // 1 count
+                                c_node->weights[i] =
+                                log(c_node->pr_m[i])
+                                - log(1.0 - c_node->pr_m[i])
+                                + log(nf_c_node->pr_c2)
+                                - log(nf_c_node->pr_c1);
+                            } else {
+                                // 2 or more count
+                                c_node->weights[i] = numeric_limits<double>::lowest();
                             }
                         }
-                        y_node->multi_links = vector<vector<pair<TNode*, double>>>(y_node->links.size()-1);
-                    } // 'b' has no forward
+
+                        c_node->weights.back() = log(c_node->pr_v1) - log(c_node->pr_v0);
+                    }
+
+                    else if (node->name == 'y') {
+                        const auto y_node = dynamic_cast<YNode*>(node);
+
+                        size_t i = 0;
+                        for (const auto& nf_node : node->links) {
+                            if (nf_node->name == 'c') {
+                                const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
+
+                                if (nf_c_node->count == 0) {
+                                    // 0 count in forest
+                                    y_node->weights.at(i) =
+                                        log(nf_c_node->pr_i1)
+                                        - log(nf_c_node->pr_i0)
+                                        + log(nf_c_node->pr_c1)
+                                        - log(nf_c_node->pr_c0);
+                                } else if (nf_c_node->count == 1) {
+                                    // 1 count
+                                    y_node->weights.at(i) =
+                                        log(nf_c_node->pr_i1)
+                                        - log(nf_c_node->pr_i0)
+                                        + log(nf_c_node->pr_c2)
+                                        - log(nf_c_node->pr_c1);
+                                } else {
+                                    // 2 or more count
+                                    y_node->weights.at(i) = numeric_limits<double>::lowest();
+                                }
+
+                                // mitosis arcs
+                                //size_t j = 0;
+                                //for (const auto& dest : y_node->multi_links) {
+                                //    auto daughter = dynamic_cast<CNode*>(y_node->links.at(j));
+//
+                                //    for (const auto& [fst, snd] : dest) {
+                                //        const auto mitosis_parent = dynamic_cast<CNode*>(fst);
+//
+                                //        const auto first_mitosis_pr = log(mitosis_parent->pr_s1);
+//
+                                //        const auto second_mitosis_pr = mitosis_parent->mitosis
+                                //            ? log(mitosis_parent->pr_s1)
+                                //            : log(mitosis_parent->pr_s0);
+//
+                                //        // we'll do that later
+                                //    }
+//
+                                //    j++;
+                                //}
+                            } // else aux
+                            i++;
+                        }
+                    }
                 }
             }
         }
