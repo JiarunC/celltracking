@@ -1,6 +1,7 @@
 #pragma once
 #include <utility>
 #include <vector>
+#include <limits>
 
 struct XNode;
 using namespace std;
@@ -9,6 +10,15 @@ struct TNode {
     char name;
     vector<TNode*> links = vector<TNode*>();
     vector<double> weights = vector<double>();
+
+    double partial_sum = numeric_limits<double>::lowest();
+    TNode* backward_pointer = nullptr;
+
+    virtual void clear_backward() {
+        partial_sum = numeric_limits<double>::lowest();
+    }
+
+
     explicit TNode(const char n) : name(n) {}
     virtual ~TNode() = default;
 };
@@ -30,6 +40,8 @@ struct CNode : TNode{
     unsigned vanishing = 0;
     // migration variable to each connection - parallel with links' first n-1 elements
     vector<unsigned> migrations = vector<unsigned>();
+    /*** migration probabilities ***/
+    /*** static ***/
     vector<double> pr_m = vector<double>();
 
     /*** probabilities ***/
@@ -73,8 +85,15 @@ struct YNode : TNode{
     // links - first n-1 to cells - last one to Y or B
     // weights on arcs - parallel with links
 
-    // multi-purpose arc
-    vector<TNode*> parents = vector<TNode*>();
+    // if nullptr - using birth arc
+    // if parent - using parent to destination
+    TNode* max_mitosis_parent = nullptr;
+
+    // mitosis arcs - parallel with links' n-1
+    // since last one is to another YNode/BNode
+    // each vector of pairs correspond to a mitosis arc pointing to the same indexed link in links
+    // pairs of parent and weight
+    vector<vector<pair<TNode*, double>>> multi_links = vector<vector<pair<TNode*, double>>>();
 };
 
 struct ANode : TNode {

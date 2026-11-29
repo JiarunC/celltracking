@@ -1,0 +1,185 @@
+#pragma once
+
+#include <deque>
+#include <iostream>
+#include <vector>
+#include "nodes.h"
+
+using namespace std;
+class Viterbi {
+public:
+    // This function runs viterbi iteratively until the scoring function cannot be further improved
+    // The first argument is a state space diagram
+    // The second argument is a vector of paths
+    // Each path is presented by a pair of TNode and vector
+    // Where the vector is the path of TNodes
+    // And the TNode is the parent of the path, if not nullptr
+    static void run_viterbi(vector<vector<TNode*>>& trellis, vector<pair<TNode*, deque<TNode*>>> paths) {
+        double forest_score = 0;
+
+        while (true) {
+            // Set ANode's starting score to current forest score
+            trellis.front().front()->partial_sum = forest_score;
+
+            // Find the optimal utilities of paths from A to other states
+            // and keep track of the second to last state in each path
+            for (auto& frame : trellis) {
+                for (auto& node : frame) {
+                    if (node->name == 'y') {
+                        const auto y_node = dynamic_cast<YNode*>(node);
+
+                        // Y to D - Multi arc
+                        for (size_t i = 0; i < y_node->multi_links.size(); i++) {
+                            double max_w = node->weights.at(i);
+                            y_node->max_mitosis_parent = nullptr;
+
+                            for (const auto& [fst, snd] : y_node->multi_links.at(i)) {
+                                if (snd > max_w) {
+                                    max_w = snd;
+                                    y_node->max_mitosis_parent = fst;
+                                }
+                            }
+
+                            if (node->partial_sum + max_w > node->links.at(i)->partial_sum) {
+                                node->links.at(i)->partial_sum = node->partial_sum + max_w;
+                                node->links.at(i)->backward_pointer = node;
+                            }
+                        }
+
+                        // Y to Y/B - Single arc
+                        if (node->partial_sum + node->weights.back() > node->links.back()->partial_sum) {
+                            node->links.back()->partial_sum = node->partial_sum + node->weights.back();
+                            node->links.back()->backward_pointer = node;
+                        }
+
+                        node->clear_backward();
+                        continue;
+                    }
+
+                    // Have destination's partial sum updated and backward pointer pointing back
+                    // if this node/path contributes more
+                    for (size_t i = 0; i < node->links.size(); i++) {
+                        if (node->partial_sum + node->weights.at(i) > node->links.at(i)->partial_sum) {
+                            node->links.at(i)->partial_sum = node->partial_sum + node->weights.at(i);
+                            node->links.at(i)->backward_pointer = node;
+                        }
+                    }
+
+                    node->clear_backward();
+                }
+            }
+
+            if (trellis.back().back()->partial_sum <= forest_score) {
+                cout << forest_score;
+                break;
+            }
+
+            // new path
+            paths.emplace_back();
+            auto& parent = paths.back().first;
+            auto& path = paths.back().second;
+
+            auto cur_node = trellis.back().back();
+
+            TNode* previous_node = nullptr;
+
+            while (true) {
+                if (cur_node->name == 'y') {
+                    const auto y_node = dynamic_cast<YNode*>(cur_node);
+                    path.emplace_front(cur_node);
+
+                    parent = y_node->max_mitosis_parent;
+
+                    if (parent) {
+                        const auto c_parent_node = dynamic_cast<CNode*>(parent);
+                        c_parent_node->mitosis = 1;
+
+                        for (size_t i=0;i<y_node->links.size();i++) {
+                            if (y_node->links.at(i) == previous_node) {
+                                // the weight will be updated later
+                                y_node->multi_links.at(i).emplace_back(parent, -1);
+                                break;
+                            }
+                        }
+
+                    } else {
+                        const auto c_node = dynamic_cast<CNode*>(cur_node);
+                        c_node->enter = 1;
+                    }
+
+                    break;
+                }
+
+                if (cur_node->name == 'a') {
+                    break;
+                }
+
+                // add to path
+                path.emplace_front(cur_node);
+                cur_node = cur_node->backward_pointer;
+
+                // event variable updates
+                if (cur_node->name == 'c') {
+                    const auto c_node = dynamic_cast<CNode*>(cur_node);
+                    c_node->count = max(static_cast<unsigned>(2), c_node->count+1);
+
+                    if (previous_node) {
+                        if (previous_node->name == 'c') {
+                            for (size_t i=0;i<c_node->links.size()-1;i++) {
+                                if (c_node->links[i] == previous_node) {
+                                    c_node->migrations[1] = 1;
+                                }
+                            }
+                        } else if (previous_node->name == 'x') {
+                            c_node->vanishing = 1;
+                        }
+                    }
+
+                }
+            }
+
+            // inefficient - but good starting point
+            for (auto it = trellis.begin(); it!=trellis.end(); ++it) {
+                for (const auto& node : *it) {
+                    if (node->name == 'a') {
+                        size_t i = 0;
+                        for (const auto& nf_node : node->links) {
+                            if (nf_node->name == 'c') {
+                                const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
+                                auto w = log(nf_c_node->pr_c1) - log(nf_c_node->pr_c0);
+                                node->weights.at(i) = w;
+                            } else {
+                                node->weights.back() = 0.0;
+                            }
+                            i++;
+                        }
+                    } else if (node->name == 'x') {
+                        auto nf_it = it+1;
+                        node->links.emplace_back(nf_it->back());
+                        node->weights.emplace_back(0.0);
+                    } else if (node->name == 'y') {
+                        const auto y_node = dynamic_cast<YNode*>(node);
+
+                        auto nf_it = it+1;
+                        for (const auto& nf_node : *nf_it) {
+                            if (nf_node->name == 'c') {
+                                const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
+                                y_node->links.emplace_back(nf_node);
+                                auto w = log(nf_c_node->pr_i1) - log(nf_c_node->pr_i0)
+                                       + log(nf_c_node->pr_c1) - log(nf_c_node->pr_c0);
+                                y_node->weights.emplace_back(w);
+                            } else if (nf_node->name == 'y' || nf_node->name == 'b') {
+                                y_node->links.emplace_back(nf_node);
+                                y_node->weights.emplace_back(0.0);
+                            }
+                        }
+                        y_node->multi_links = vector<vector<pair<TNode*, double>>>(y_node->links.size()-1);
+                    } // 'b' has no forward
+                }
+            }
+        }
+    }
+
+
+
+};

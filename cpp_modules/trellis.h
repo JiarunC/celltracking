@@ -12,7 +12,7 @@ static constexpr double pi = 3.141592653589793;
 
 using namespace std;
 using namespace cv;
-class trellis {
+class Trellis {
 public:
     // will implement phase correlation later
     static void construct(const vector<Mat>& images,
@@ -259,7 +259,7 @@ public:
                             y_node->weights.emplace_back(0.0);
                         }
                     }
-                    y_node->parents = vector<TNode*>(y_node->links.size()-1);
+                    y_node->multi_links = vector<vector<pair<TNode*, double>>>(y_node->links.size()-1);
                 } // 'b' has no forward
             }
         }

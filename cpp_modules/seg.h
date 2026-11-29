@@ -7,7 +7,7 @@
 using namespace cv;
 using namespace std;
 
-class seg {
+class Seg {
 public:
     static void apply_blur(Mat& src, const int distance = 11, const double sigma_color = 15, const double sigma_space = 15) {
         src.convertTo(src, CV_32F);
@@ -23,11 +23,11 @@ public:
 
     static void apply_morph(Mat& src) {
         // needs to be dynamic
-        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
-        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
+        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(5,6));
+        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(5,6));
         morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 1);
-        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 2);
-        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 2);
+        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 3);
+        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 3);
     }
 
     static void prepare_segmentation(Mat& src, Mat& sure_bg, Mat& sure_fg, Mat& tbd) {
