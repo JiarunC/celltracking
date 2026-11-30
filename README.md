@@ -15,9 +15,11 @@
     Everything is mostly as described in the paper
 
 ## Usage
-    
+    Double click to open the release installer binary
+    Install
+    Find and open the installed app
+    The app contains further instructions
 
 ## Issues
-    viterbi tuning and wiring
     mitosis arcs not added
     mitosis arcs not updated

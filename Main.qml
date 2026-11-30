@@ -77,7 +77,6 @@ ApplicationWindow {
         onAccepted: {
             main_window.working = true
             main_window.status_text = "Working..."
-            sleep(300)
             entry.start(folderDialog.selectedFolder)
         }
     }
