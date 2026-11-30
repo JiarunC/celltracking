@@ -12,11 +12,17 @@
 #include "trellis.h"
 #include "viterbi.h"
 
-int main() {
-    static const std::string hela_dir = "assets/Fluo-N2DL-HeLa";
-    static const std::string gowt_dir = "assets/GOWT-Training";
-    static const std::string test_dir = "assets/test";
-    std::filesystem::path dir = test_dir;
+int main(int argc, char* argv[]) {
+    const std::filesystem::path dir = argv[1];
+
+    if (argc != 2) {
+        return 1;
+    }
+
+    if (!std::filesystem::is_directory(dir)) {
+        return 1;
+    }
+
     vector<string> image_paths;
     vector<Mat> original_images;
     vector<Mat> segmented_images;

@@ -15,8 +15,9 @@
     Everything is mostly as described in the paper
 
 ## Usage
-
+    
 
 ## Issues
+    viterbi tuning and wiring
     mitosis arcs not added
     mitosis arcs not updated

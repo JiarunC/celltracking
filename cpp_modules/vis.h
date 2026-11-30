@@ -137,7 +137,7 @@ public:
                     addWeighted(m_image, 1.0 - alpha, overlay, alpha, 0.0, blended);
 
                     cout << index+1 << endl;
-                    Mat mask = (s_image == index+2);
+                    Mat mask = (s_image == index+1);
 
                     blended.copyTo(m_image, mask);
                     continue;
