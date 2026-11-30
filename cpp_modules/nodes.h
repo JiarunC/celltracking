@@ -25,7 +25,11 @@ struct TNode {
 
 /*** cell node ***/
 struct CNode : TNode{
-    CNode() : TNode('c') {}
+    explicit CNode(const unsigned frame, const unsigned index) : TNode('c'), frame(frame), index(index) {}
+    // used to get the Y node of current frame and help in visualization
+    unsigned frame;
+    unsigned index;
+
     unsigned area = 0;
     pair<double, double> centroid;
     /*** event variables in FOREST ***/

@@ -15,7 +15,7 @@ using namespace cv;
 class Trellis {
 public:
     // will implement phase correlation later
-    static void construct(const vector<Mat>& images,
+    static void construct_trellis(const vector<Mat>& images,
         vector<vector<TNode*>>& trellis) {
         // rows of frames - columns of detections represented by node pointers
         if (images.empty()) {
@@ -69,7 +69,7 @@ public:
                 double cr = sum_r / static_cast<double>(detection.size());
                 double cc = sum_c / static_cast<double>(detection.size());
 
-                const auto node = new CNode();
+                const auto node = new CNode(trellis.size()-1, trellis.back().size());
                 node->centroid = pair(cr, cc);
                 node->area = static_cast<unsigned>(detection.size());
                 // new detection
@@ -266,4 +266,11 @@ public:
 
     }
 
+    static void destroy_trellis(vector<vector<TNode*>>& trellis) {
+        for (const auto& frame : trellis) {
+            for (const auto& node : frame) {
+                delete node;
+            }
+        }
+    }
 };

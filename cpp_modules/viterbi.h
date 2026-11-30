@@ -14,7 +14,7 @@ public:
     // Each path is presented by a pair of TNode and vector
     // Where the vector is the path of TNodes
     // And the TNode is the parent of the path, if not nullptr
-    static void run_viterbi(vector<vector<TNode*>>& trellis, vector<pair<TNode*, deque<TNode*>>> paths) {
+    static void run_viterbi(vector<vector<TNode*>>& trellis, vector<pair<TNode*, deque<TNode*>>>& paths) {
         double forest_score = 0;
 
         while (true) {
@@ -220,19 +220,19 @@ public:
                                 //size_t j = 0;
                                 //for (const auto& dest : y_node->multi_links) {
                                 //    auto daughter = dynamic_cast<CNode*>(y_node->links.at(j));
-//
-                                //    for (const auto& [fst, snd] : dest) {
-                                //        const auto mitosis_parent = dynamic_cast<CNode*>(fst);
-//
-                                //        const auto first_mitosis_pr = log(mitosis_parent->pr_s1);
-//
-                                //        const auto second_mitosis_pr = mitosis_parent->mitosis
-                                //            ? log(mitosis_parent->pr_s1)
-                                //            : log(mitosis_parent->pr_s0);
-//
-                                //        // we'll do that later
-                                //    }
-//
+
+                                  //    for (const auto& [fst, snd] : dest) {
+                                  //        const auto mitosis_parent = dynamic_cast<CNode*>(fst);
+
+                                  //        const auto first_mitosis_pr = log(mitosis_parent->pr_s1);
+
+                                  //        const auto second_mitosis_pr = mitosis_parent->mitosis
+                                  //            ? log(mitosis_parent->pr_s1)
+                                  //            : log(mitosis_parent->pr_s0);
+
+                                  //        // we'll do that later
+                                  //    }
+
                                 //    j++;
                                 //}
                             } // else aux

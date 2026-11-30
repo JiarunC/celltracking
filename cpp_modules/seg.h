@@ -58,14 +58,19 @@ public:
         cvtColor(src, src, cv::COLOR_GRAY2BGR);
         assert(src.type() == CV_8UC3);
         watershed(src, markers);
-
-        if (display) {
-            // contour pixels are -1 which are wrapped back to UINT_MAX
-            src = Mat(markers.rows, markers.cols, CV_32U, markers.data);
-            src.convertTo(src, CV_16UC1);
-        }
+        markers -= 1;
+        markers.convertTo(src, CV_16U);
     }
 
+    /*  Seg::aio
+        Applies morphological operations on src
+        And segments src with watershed
+
+        Input/Output: src
+        src will be overwritten with the background being 0
+        and the different detected regions each being a different unsigned int
+        Input/Output Format: CV_16UC1
+    */
     static void aio(Mat& src) {
         apply_blur(src);
         apply_threshold(src);
