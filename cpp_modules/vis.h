@@ -26,60 +26,6 @@ using namespace std;
 
 class Vis {
 public:
-    // Static Overload of visualize
-    // Takes an image and a thickness (with default)
-    static void visualize(const Mat& image, const int thickness = 2) {
-        if (image.empty()) {
-            return;
-        }
-
-        constexpr char image_window[] = "Image Window";
-        imshow(image_window, image);
-        waitKey(0);
-        moveWindow(image_window, 0, 200);
-    }
-
-    // Static Overload of visualize
-    // Takes an image, list of vertices, list of polylines, and a thickness (with default)
-    static void visualize(const Mat& image, const vector<Point>& vertices, const vector<pair<int,int>>& polylines, const int thickness = 2) {
-        if (image.empty()) {
-            return;
-        }
-        // X overwrite image
-        auto output = image.clone();
-
-        std::random_device rd;
-        std::mt19937 gen(rd());
-        std::uniform_int_distribution<> dis(0, 255);
-        // does not matter the order
-        auto c1 = dis(gen);
-        auto c2 = dis(gen);
-        auto c3 = dis(gen);
-        // mirror bell curve on quartiles to make contrasty colors
-        for (auto &c: {&c1, &c2, &c3}) {
-            if (*c > 255 / 2) {
-                *c = 255 - (*c - 255 / 2);
-            } else {
-                *c = 255 / 2 - *c;
-            }
-        }
-        const auto color = Scalar(c1, c2, c3);
-
-        for (const auto polyline : polylines) {
-            line(output,
-                vertices.at(polyline.first),
-                vertices.at(polyline.second),
-                color,
-                thickness,
-                LINE_AA);
-        }
-
-        constexpr char image_window[] = "Image Window";
-        imshow(image_window, output);
-        waitKey(0);
-        moveWindow(image_window, 0, 200);
-    }
-
     static Scalar pick_color() {
         // persists
         static std::random_device rd;
