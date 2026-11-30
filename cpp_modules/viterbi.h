@@ -77,6 +77,7 @@ public:
                 break;
             }
             forest_score = trellis.back().back()->partial_sum;
+            trellis.back().back()->clear_backward();
 
             // new path
             paths.emplace_back();
@@ -162,31 +163,46 @@ public:
                     } // XNodes are aux and unchanged
                     // C Node update
                     else if (node->name == 'c') {
+                        // C to B - 0 weight
+                        if (node->links.back()->name == 'b') {
+                            continue;
+                        }
                         const auto c_node = dynamic_cast<CNode*>(node);
                         for (size_t i = 0; i < c_node->pr_m.size(); i++) {
                             const auto nf_c_node = dynamic_cast<CNode*>(c_node->links.at(i));
 
+                            const auto forest_m_pr =
+                                    c_node->migrations.at(i)
+                                    ? c_node->pr_m.at(i)
+                                    : 1.0 - c_node->pr_m.at(i);
+
                             if (nf_c_node->count == 0) {
                                 // 0 count in forest
-                                c_node->weights[i] =
-                                log(c_node->pr_m[i])
-                                - log(1.0 - c_node->pr_m[i])
-                                + log(nf_c_node->pr_c1)
-                                - log(nf_c_node->pr_c0);
+                                c_node->weights.at(i) =
+                                    log(c_node->pr_m[i])
+                                    - log(forest_m_pr)
+                                    + log(nf_c_node->pr_c1)
+                                    - log(nf_c_node->pr_c0);
+
                             } else if (nf_c_node->count == 1) {
                                 // 1 count
                                 c_node->weights[i] =
                                 log(c_node->pr_m[i])
-                                - log(1.0 - c_node->pr_m[i])
+                                - log(forest_m_pr)
                                 + log(nf_c_node->pr_c2)
                                 - log(nf_c_node->pr_c1);
+
                             } else {
                                 // 2 or more count
                                 c_node->weights[i] = numeric_limits<double>::lowest();
                             }
                         }
 
-                        c_node->weights.back() = log(c_node->pr_v1) - log(c_node->pr_v0);
+                        if (c_node->vanishing) {
+                            c_node->weights.back() = log(c_node->pr_v1) - log(c_node->pr_v1);
+                        } else {
+                            c_node->weights.back() = log(c_node->pr_v1) - log(c_node->pr_v0);
+                        }
                     }
 
                     else if (node->name == 'y') {
@@ -197,18 +213,23 @@ public:
                             if (nf_node->name == 'c') {
                                 const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
 
+                                const auto forest_i_pr =
+                                    nf_c_node->enter
+                                    ? nf_c_node->pr_i1
+                                    : nf_c_node->pr_i0;
+
                                 if (nf_c_node->count == 0) {
                                     // 0 count in forest
                                     y_node->weights.at(i) =
                                         log(nf_c_node->pr_i1)
-                                        - log(nf_c_node->pr_i0)
+                                        - log(forest_i_pr)
                                         + log(nf_c_node->pr_c1)
                                         - log(nf_c_node->pr_c0);
                                 } else if (nf_c_node->count == 1) {
                                     // 1 count
                                     y_node->weights.at(i) =
                                         log(nf_c_node->pr_i1)
-                                        - log(nf_c_node->pr_i0)
+                                        - log(forest_i_pr)
                                         + log(nf_c_node->pr_c2)
                                         - log(nf_c_node->pr_c1);
                                 } else {

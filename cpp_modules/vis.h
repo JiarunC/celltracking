@@ -49,7 +49,7 @@ public:
             return;
         }
 
-        constexpr char ow[] = "Original Images";
+        constexpr char sw[] = "Segmented Images";
         constexpr char nw[] = "Masked Images";
 
         auto masked_images = vector<Mat>(original_images.size());
@@ -82,7 +82,6 @@ public:
                     Mat blended;
                     addWeighted(m_image, 1.0 - alpha, overlay, alpha, 0.0, blended);
 
-                    cout << index+1 << endl;
                     Mat mask = (s_image == index+1);
 
                     blended.copyTo(m_image, mask);
@@ -98,12 +97,11 @@ public:
         for (size_t i=0; i<original_images.size();i++) {
             Mat s_n_image;
             normalize(segmented_images.at(i), s_n_image, 0, 255, NORM_MINMAX, CV_8U);
-            imshow("seg", s_n_image);
-            imshow(ow, original_images.at(i));
+            imshow(sw, s_n_image);
             imshow(nw, masked_images.at(i));
+            moveWindow(sw, 0, 0);
+            moveWindow(sw, 1200, 0);
             waitKey(0);
-            moveWindow(ow, 0, 0);
-            moveWindow(ow, 1200, 0);
         }
     }
 };
