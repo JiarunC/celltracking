@@ -13,12 +13,11 @@
 #include "viterbi.h"
 
 int main(int argc, char* argv[]) {
-    const std::filesystem::path dir = argv[1];
-
     if (argc != 2) {
         return 1;
     }
 
+    const std::filesystem::path dir = argv[1];
     if (!std::filesystem::is_directory(dir)) {
         return 1;
     }

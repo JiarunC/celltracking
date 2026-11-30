@@ -11,11 +11,11 @@ struct TNode {
     vector<TNode*> links = vector<TNode*>();
     vector<double> weights = vector<double>();
 
-    double partial_sum = numeric_limits<double>::lowest();
+    double partial_sum = -numeric_limits<double>::infinity();
     TNode* backward_pointer = nullptr;
 
     virtual void clear_backward() {
-        partial_sum = numeric_limits<double>::lowest();
+        partial_sum = -numeric_limits<double>::infinity();
     }
 
 

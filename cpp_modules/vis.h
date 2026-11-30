@@ -100,7 +100,7 @@ public:
             imshow(sw, s_n_image);
             imshow(nw, masked_images.at(i));
             moveWindow(sw, 0, 0);
-            moveWindow(sw, 1200, 0);
+            moveWindow(nw, 1200, 0);
             waitKey(0);
         }
     }

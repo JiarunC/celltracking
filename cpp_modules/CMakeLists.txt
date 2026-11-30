@@ -9,7 +9,6 @@ find_package(OpenCV REQUIRED)
 
 add_executable(CellTracking main.cpp vis.h
         seg.h
-        tracking.h
         trellis.h
         nodes.h
         viterbi.h)

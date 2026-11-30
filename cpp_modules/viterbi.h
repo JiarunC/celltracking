@@ -113,7 +113,7 @@ public:
                 // event variable updates
                 if (cur_node->name == 'c') {
                     const auto c_node = dynamic_cast<CNode*>(cur_node);
-                    c_node->count = max(static_cast<unsigned>(2), c_node->count+1);
+                    c_node->count = min(static_cast<unsigned>(2), c_node->count+1);
 
                     if (previous_node) {
                         if (previous_node->name == 'c') {
@@ -145,18 +145,16 @@ public:
                             if (nf_node->name == 'c') {
                                 const auto nf_c_node = dynamic_cast<CNode*>(nf_node);
 
-                                // 0 count in forest
-                                auto w = log(nf_c_node->pr_c1) - log(nf_c_node->pr_c0);
-
-                                // 1 count
-                                if (nf_c_node->count == 1) {
-                                    w = log(nf_c_node->pr_c2) - log(nf_c_node->pr_c1);
+                                if (nf_c_node->count == 0) {
+                                    // 0 count in forest
+                                    node->weights.at(i) = log(nf_c_node->pr_c1) - log(nf_c_node->pr_c0);
+                                } else if (nf_c_node->count == 1) {
+                                    // 1 count
+                                    node->weights.at(i) = log(nf_c_node->pr_c2) - log(nf_c_node->pr_c1);
                                 } else {
                                     // 2 or more count
-                                    w = numeric_limits<double>::lowest();
+                                    node->weights.at(i) = -numeric_limits<double>::infinity();
                                 }
-
-                                node->weights.at(i) = w;
                             } // A to Y is aux and unchanged
                             i++;
                         }
@@ -194,7 +192,7 @@ public:
 
                             } else {
                                 // 2 or more count
-                                c_node->weights[i] = numeric_limits<double>::lowest();
+                                c_node->weights[i] = -numeric_limits<double>::infinity();
                             }
                         }
 
@@ -234,7 +232,7 @@ public:
                                         - log(nf_c_node->pr_c1);
                                 } else {
                                     // 2 or more count
-                                    y_node->weights.at(i) = numeric_limits<double>::lowest();
+                                    y_node->weights.at(i) = -numeric_limits<double>::infinity();
                                 }
 
                                 // mitosis arcs
