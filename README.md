@@ -21,5 +21,6 @@
     The app contains further instructions
 
 ## Issues
+    Segmentation Morph needs to be dynamic
     mitosis arcs not added
     mitosis arcs not updated
