@@ -22,8 +22,7 @@ public:
             return;
         }
 
-        size_t sum_size = 0;
-        size_t num_detections = 0;
+        auto areas = vector<double>();
 
         const double image_d1 = images[0].rows;
         const double image_d2 = images[0].cols;
@@ -57,8 +56,7 @@ public:
                 if (detection.empty()) {
                     continue;
                 }
-                sum_size += detection.size();
-                num_detections++;
+                areas.emplace_back(detection.size());
 
                 double sum_r = 0;
                 double sum_c = 0;
@@ -88,12 +86,11 @@ public:
         trellis[1].pop_back();
 
         // area
-        auto average_area = 1.0;
-        if (num_detections > 0) {
-            average_area = static_cast<double>(sum_size) / static_cast<double>(num_detections);
-        }
+        sort(areas.begin(), areas.end());
+        auto median_area = areas.at(areas.size() / 2);
+
         // pretend it's a circle
-        const auto average_radius = sqrt(average_area / pi);
+        const auto average_radius = sqrt(median_area / pi);
         const auto average_diameter = 2.0 * average_radius;
         // ROI & linking max radius
         const double radius = 3.5 * average_radius;
@@ -110,7 +107,7 @@ public:
                 const auto c_node = dynamic_cast<CNode*>(node);
 
                 // probabilities of cell counts
-                const auto ratio = c_node->area / average_area;
+                const auto ratio = min(2.0, c_node->area / median_area);
 
                 const double id0 = 1.0 / (abs(ratio - 0.0) + count_eps);
                 const double id1 = 1.0 / (abs(ratio - 1.0) + count_eps);
@@ -188,18 +185,12 @@ public:
                 const auto num_links = min(static_cast<size_t>(k), neighbors.size());
                 for (size_t i = 0; i < num_links; i++) {
                     c_node->links.emplace_back(neighbors[i].second);
-                    c_node->pr_m.emplace_back(1.0 / (neighbors[i].first + 1.0));
+                    auto pr = .5 * (1 - neighbors.at(i).first / radius);
+                    pr = clamp(pr, prob_eps, .5);
+                    c_node->pr_m.emplace_back(pr);
                 }
                 // initialize migration event variables
                 c_node->migrations = vector<unsigned>(c_node->links.size(), 0);
-
-                // initialize migration probabilities (capped at 0.5)
-                const auto sum_id = accumulate(c_node->pr_m.begin(), c_node->pr_m.end(), 0.0);
-                const auto denom = sum_id + 1.0 / (1.0 + radius);
-
-                for (auto& pr : c_node->pr_m) {
-                    pr = clamp(pr / denom, prob_eps, 0.5);
-                }
 
                 // arc to next frame XNode
                 c_node->links.emplace_back(nf_it->back());
