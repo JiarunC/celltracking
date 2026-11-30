@@ -101,7 +101,8 @@ public:
             imshow(nw, masked_images.at(i));
             moveWindow(sw, 0, 0);
             moveWindow(nw, 1200, 0);
-            waitKey(0);
+            waitKey(300);
         }
+        destroyAllWindows();
     }
 };

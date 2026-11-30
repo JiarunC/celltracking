@@ -21,6 +21,16 @@ ApplicationWindow {
         id: entry
     }
 
+    Connections {
+        target: entry
+        function onStatusUpdate(fin, msg) {
+            if (fin) {
+                main_window.working = false;
+            }
+            main_window.status_text = msg;
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         color: "#282529"
@@ -65,10 +75,10 @@ ApplicationWindow {
     FolderDialog {
         id: folderDialog
         onAccepted: {
-            console.log(folderDialog.selectedFolder)
-            //main_window.working = true
-            //main_window.status_text = "Working..."
-            //entry.start(folderDialog.selectedFolder)
+            main_window.working = true
+            main_window.status_text = "Working..."
+            sleep(300)
+            entry.start(folderDialog.selectedFolder)
         }
     }
 }

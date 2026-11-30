@@ -14,15 +14,16 @@ class BackendEntry : public QObject {
     QML_ELEMENT
 
 public:
-    Q_INVOKABLE static void start(const QUrl& dir_url) {
+signals:
+    void statusUpdate(bool fin, QString msg);
+public:
+    Q_INVOKABLE void start(const QUrl& dir_url) {
 
         vector<string> image_paths;
         vector<Mat> original_images;
         vector<Mat> segmented_images;
 
         const auto dir = dir_url.toLocalFile().toStdString();
-
-        qDebug() << dir;
 
         for (auto const& dir_entry : filesystem::directory_iterator(dir)) {
             image_paths.push_back(dir_entry.path().string());
@@ -42,7 +43,9 @@ public:
         vector<pair<TNode*, deque<TNode*>>> paths;
         Trellis::construct_trellis(segmented_images, trellis);
         Viterbi::run_viterbi(trellis, paths);
+        emit statusUpdate(false, "Iteration Done");
         Vis::visualize(original_images, segmented_images, paths);
+        emit statusUpdate(true, "Finished");
     }
 };
 
