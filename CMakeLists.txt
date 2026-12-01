@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_PREFIX_PATH "C:\\Qt\\6.12.0\\msvc2022_64\\lib\\cmake")
-find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2)
+find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Core)
 
 set(OpenCV_DIR "C:/Users/jcrtv/opencv/build")
 find_package(OpenCV REQUIRED)
@@ -50,7 +50,7 @@ set_target_properties(celltrack PROPERTIES
 )
 
 target_link_libraries(celltrack
-    PRIVATE Qt6::Quick Qt6::QuickControls2
+    PRIVATE Qt6::Quick Qt6::Core Qt6::QuickControls2 Qt6::Concurrent
     PRIVATE ${OpenCV_LIBS}
 )
 

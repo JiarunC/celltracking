@@ -3,6 +3,9 @@
 #include <filesystem>
 #include <string>
 #include <QQmlEngine>
+#include <QtConcurrentRun>
+#include <QFutureWatcher>
+#include <QFuture>
 #include <QUrl>
 #include "vis.h"
 #include "seg.h"
@@ -13,17 +16,31 @@ class BackendEntry : public QObject {
     Q_OBJECT
     QML_ELEMENT
 
+private:
+    QFutureWatcher<void> watcher;
+    QUrl m_dir_url;
 public:
 signals:
     void statusUpdate(bool fin, QString msg);
 public:
-    Q_INVOKABLE void start(const QUrl& dir_url) {
 
+    void finished() {
+        emit statusUpdate(true, "Finished");
+    }
+
+    Q_INVOKABLE void start(const QUrl& dir_url) {
+        m_dir_url = dir_url;
+        connect(&watcher, &QFutureWatcher<void>::finished, this, &BackendEntry::finished);
+        const QFuture<void> future = QtConcurrent::run(&BackendEntry::segment_and_track, this);
+        watcher.setFuture(future);
+    }
+
+    void segment_and_track() const {
         vector<string> image_paths;
         vector<Mat> original_images;
         vector<Mat> segmented_images;
 
-        const auto dir = dir_url.toLocalFile().toStdString();
+        const auto dir = m_dir_url.toLocalFile().toStdString();
 
         for (auto const& dir_entry : filesystem::directory_iterator(dir)) {
             image_paths.push_back(dir_entry.path().string());
@@ -39,13 +56,12 @@ public:
             Seg::aio(s_image);
             segmented_images.push_back(s_image);
         }
+        Vis::visualize(original_images);
         vector<vector<TNode*>> trellis;
         vector<pair<TNode*, deque<TNode*>>> paths;
         Trellis::construct_trellis(segmented_images, trellis);
         Viterbi::run_viterbi(trellis, paths);
-        emit statusUpdate(false, "Iteration Done");
         Vis::visualize(original_images, segmented_images, paths);
-        emit statusUpdate(true, "Finished");
     }
 };
 

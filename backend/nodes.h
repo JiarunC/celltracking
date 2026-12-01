@@ -91,13 +91,14 @@ struct YNode : TNode{
 
     // if nullptr - using birth arc
     // if parent - using parent to destination
-    TNode* max_mitosis_parent = nullptr;
+    // pair(destination, max parent)
+    unordered_map<TNode*, TNode*> max_mitosis_parents = unordered_map<TNode*, TNode*>();
 
     // mitosis arcs - parallel with links' n-1
     // since last one is to another YNode/BNode
     // each vector of pairs correspond to a mitosis arc pointing to the same indexed link in links
     // pairs of parent and weight
-    vector<vector<pair<TNode*, double>>> multi_links = vector<vector<pair<TNode*, double>>>();
+    unordered_map<TNode*, unordered_map<TNode*, double>> multi_links = unordered_map<TNode*, unordered_map<TNode*, double>>();
 };
 
 struct ANode : TNode {

@@ -250,7 +250,11 @@ public:
                             y_node->weights.emplace_back(0.0);
                         }
                     }
-                    y_node->multi_links = vector<vector<pair<TNode*, double>>>(y_node->links.size()-1);
+                    for (const auto& link : y_node->links) {
+                        if (link->name == 'c') {
+                            y_node->max_mitosis_parents.insert(pair(link, nullptr));
+                        }
+                    }
                 } // 'b' has no forward
             }
         }

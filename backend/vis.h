@@ -26,6 +26,15 @@ using namespace std;
 
 class Vis {
 public:
+    static void visualize(const vector<Mat>& original_images) {
+        constexpr char ow[] = "Original Images";
+        for (const auto& image : original_images) {
+            imshow(ow, image);
+            waitKey(0);
+        }
+        destroyAllWindows();
+    }
+
     static Scalar pick_color() {
         // persists
         static std::random_device rd;
@@ -49,6 +58,8 @@ public:
             return;
         }
 
+        auto node_color_map = unordered_map<TNode*, Scalar>();
+
         constexpr char sw[] = "Segmented Images";
         constexpr char nw[] = "Masked Images";
 
@@ -70,6 +81,14 @@ public:
                     continue;
                 }
                 if (node->name == 'c') {
+
+                    if (node_color_map.find(node) != node_color_map.end()) {
+                        // sharing a detection (keep the old color)
+                        continue;
+                    }
+
+                    node_color_map.insert(pair(node, color));
+
                     const auto c_node = dynamic_cast<CNode*>(node);
                     const auto frame = c_node->frame;
                     const auto index = c_node->index;
@@ -88,7 +107,16 @@ public:
                     continue;
                 }
                 if (node->name == 'y') {
-                    continue;
+
+                    if (parent) {
+                        // mitosis
+                        // find the parent's color
+                        // paths are in viterbi order
+                        // parent should already be added
+                        color = node_color_map.at(parent);
+
+                    }
+
                 }
             }
         }
@@ -101,7 +129,7 @@ public:
             imshow(nw, masked_images.at(i));
             moveWindow(sw, 0, 0);
             moveWindow(nw, 1200, 0);
-            waitKey(300);
+            waitKey(0);
         }
         destroyAllWindows();
     }

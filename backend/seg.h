@@ -18,16 +18,16 @@ public:
     static void apply_threshold(Mat& src) {
         src.convertTo(src, CV_8U);
         auto th = threshold(src, src, 0, 255, THRESH_BINARY + THRESH_TRIANGLE + THRESH_DRYRUN);
-        threshold(src, src, th * .7, 255, THRESH_BINARY);
+        threshold(src, src, th * .8, 255, THRESH_BINARY);
     }
 
     static void apply_morph(Mat& src) {
         // needs to be dynamic
-        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(5,6));
-        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(5,6));
+        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(2,3));
+        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(2,3));
         morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 1);
-        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 3);
-        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 3);
+        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 2);
+        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 2);
     }
 
     static void prepare_segmentation(Mat& src, Mat& sure_bg, Mat& sure_fg, Mat& tbd) {

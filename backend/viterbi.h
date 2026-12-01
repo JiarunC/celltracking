@@ -29,14 +29,17 @@ public:
                         const auto y_node = dynamic_cast<YNode*>(node);
 
                         // Y to D - Multi arc
-                        for (size_t i = 0; i < y_node->multi_links.size(); i++) {
+                        for (size_t i = 0; i < y_node->links.size()-1; i++) {
                             double max_w = node->weights.at(i);
-                            y_node->max_mitosis_parent = nullptr;
+                            const auto nf_c_node = dynamic_cast<CNode*>(y_node->links.at(i));
+                            y_node->max_mitosis_parents.at(nf_c_node) = nullptr;
 
-                            for (const auto& [fst, snd] : y_node->multi_links.at(i)) {
-                                if (snd > max_w) {
-                                    max_w = snd;
-                                    y_node->max_mitosis_parent = fst;
+                            if (y_node->multi_links.find(nf_c_node) != y_node->multi_links.end()) {
+                                for (const auto& [prnt, cur_w] : y_node->multi_links.at(nf_c_node)) {
+                                    if (cur_w > max_w) {
+                                        y_node->max_mitosis_parents.at(nf_c_node) = prnt;
+                                        max_w = cur_w;
+                                    }
                                 }
                             }
 
@@ -93,7 +96,7 @@ public:
                     const auto y_node = dynamic_cast<YNode*>(cur_node);
                     path.emplace_front(cur_node);
 
-                    parent = y_node->max_mitosis_parent;
+                    parent = y_node->max_mitosis_parents.at(previous_node);
 
                     if (parent) {
                         const auto c_parent_node = dynamic_cast<CNode*>(parent);
@@ -117,11 +120,33 @@ public:
 
                     if (previous_node) {
                         if (previous_node->name == 'c') {
+                            const auto frame = c_node->frame;
+                            const YNode* y_node;
+                            if (frame == 1) {
+                                y_node = dynamic_cast<YNode*>(trellis.at(frame).back());
+                            } else {
+                                y_node = dynamic_cast<YNode*>(*(trellis.at(frame).end() - 2));
+                            }
                             for (size_t i=0;i<c_node->links.size()-1;i++) {
+                                // update migrations in forest
                                 if (c_node->links[i] == previous_node) {
                                     c_node->migrations[i] = 1;
                                 }
+
+                                // for each link to CNode
+                                // add a mitosis arc from the Y Node of current frame to destination
+                                if (y_node->multi_links.find(previous_node) != y_node->multi_links.end()) {
+                                    auto pair_map = y_node->multi_links.at(previous_node);
+                                    pair_map.insert(pair(cur_node, -1.0));
+                                } else {
+                                    auto map = y_node->multi_links;
+                                    auto [inserted_it, snd] = map.insert(pair(previous_node, unordered_map<TNode*, double>()));
+                                    auto pair_map = inserted_it->second;
+                                    pair_map.insert(pair(cur_node, -1.0));
+                                }
                             }
+
+
                         } else if (previous_node->name == 'x') {
                             c_node->vanishing = 1;
                         }
@@ -166,6 +191,15 @@ public:
                             continue;
                         }
                         const auto c_node = dynamic_cast<CNode*>(node);
+
+                        const auto frame = c_node->frame;
+                        const YNode* y_node;
+                        if (frame == 1) {
+                            y_node = dynamic_cast<YNode*>(trellis.at(frame).back());
+                        } else {
+                            y_node = dynamic_cast<YNode*>(*(trellis.at(frame).end() - 2));
+                        }
+
                         for (size_t i = 0; i < c_node->pr_m.size(); i++) {
                             const auto nf_c_node = dynamic_cast<CNode*>(c_node->links.at(i));
 
@@ -193,6 +227,16 @@ public:
                             } else {
                                 // 2 or more count
                                 c_node->weights[i] = -numeric_limits<double>::infinity();
+                            }
+
+                            if (y_node->multi_links.find(nf_c_node) != y_node->multi_links.end()) {
+                                if (auto map = y_node->multi_links.at(nf_c_node); map.find(c_node) != map.end()) {
+
+                                    auto pr_s_forest = c_node->mitosis ? c_node->pr_s1 : c_node->pr_s0;
+
+                                    // weight at i is already updated
+                                    map.at(c_node) = c_node->weights.at(i) + log(c_node->pr_s1) - log(pr_s_forest);
+                                }
                             }
                         }
 
@@ -234,26 +278,6 @@ public:
                                     // 2 or more count
                                     y_node->weights.at(i) = -numeric_limits<double>::infinity();
                                 }
-
-                                // mitosis arcs
-                                //size_t j = 0;
-                                //for (const auto& dest : y_node->multi_links) {
-                                //    auto daughter = dynamic_cast<CNode*>(y_node->links.at(j));
-
-                                  //    for (const auto& [fst, snd] : dest) {
-                                  //        const auto mitosis_parent = dynamic_cast<CNode*>(fst);
-
-                                  //        const auto first_mitosis_pr = log(mitosis_parent->pr_s1);
-
-                                  //        const auto second_mitosis_pr = mitosis_parent->mitosis
-                                  //            ? log(mitosis_parent->pr_s1)
-                                  //            : log(mitosis_parent->pr_s0);
-
-                                  //        // we'll do that later
-                                  //    }
-
-                                //    j++;
-                                //}
                             } // else aux
                             i++;
                         }
