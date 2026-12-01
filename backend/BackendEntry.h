@@ -7,6 +7,7 @@
 #include <QFutureWatcher>
 #include <QFuture>
 #include <QUrl>
+#include <QDir>
 #include "vis.h"
 #include "seg.h"
 #include "trellis.h"
@@ -29,7 +30,7 @@ public:
     }
 
     void finished() {
-        emit statusUpdate(true, "Finished");
+        emit statusUpdate(true, "Finished.\n Results written to parent folder (/res)");
     }
 
     Q_INVOKABLE void start(const QUrl& dir_url) {
@@ -63,7 +64,16 @@ public:
         vector<pair<TNode*, deque<TNode*>>> paths;
         Trellis::construct_trellis(segmented_images, trellis);
         Viterbi::run_viterbi(trellis, paths);
-        Vis::visualize(original_images, segmented_images, paths);
+        auto tmp_url = m_dir_url.adjusted(QUrl::StripTrailingSlash);
+        tmp_url = tmp_url.resolved(QUrl(".."));
+        const QDir tmp_dir = tmp_url.toLocalFile();
+        if (!tmp_dir.mkpath("res")) {
+            Trellis::destroy_trellis(trellis);
+            return;
+        }
+        tmp_url = tmp_url.resolved(QUrl("res"));
+        tmp_url = tmp_url.adjusted(QUrl::StripTrailingSlash);
+        Vis::visualize(original_images, segmented_images, paths, tmp_url.toLocalFile().toStdString());
         Trellis::destroy_trellis(trellis);
     }
 };

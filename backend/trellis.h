@@ -52,7 +52,8 @@ public:
             // new frame
             trellis.emplace_back();
 
-            for (const auto& detection : map) {
+            for (int label_idx = 0; label_idx < num_labels; label_idx++) {
+                const auto& detection = map[label_idx];
                 if (detection.empty()) {
                     continue;
                 }
@@ -67,7 +68,7 @@ public:
                 double cr = sum_r / static_cast<double>(detection.size());
                 double cc = sum_c / static_cast<double>(detection.size());
 
-                const auto node = new CNode(trellis.size()-1, trellis.back().size());
+                const auto node = new CNode(trellis.size()-1, static_cast<unsigned>(label_idx));
                 node->centroid = pair(cr, cc);
                 node->area = static_cast<unsigned>(detection.size());
                 // new detection

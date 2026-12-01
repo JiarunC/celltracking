@@ -74,9 +74,7 @@ public:
                 }
             }
 
-            cout << trellis.back().back()->partial_sum << endl;
             if (trellis.back().back()->partial_sum <= forest_score) {
-                cout << "out" << endl;
                 break;
             }
             forest_score = trellis.back().back()->partial_sum;

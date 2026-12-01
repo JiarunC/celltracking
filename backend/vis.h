@@ -53,7 +53,11 @@ public:
         return bgr_pixel.at<Vec3b>(0,0);
     }
 
-    static void visualize(const vector<Mat>& original_images, const vector<Mat>& segmented_images, vector<pair<TNode*, deque<TNode*>>>& paths) {
+    static void visualize(
+        const vector<Mat>& original_images,
+        const vector<Mat>& segmented_images,
+        vector<pair<TNode*, deque<TNode*>>>& paths,
+        const string& dir) {
         if (original_images.empty() || paths.empty()) {
             return;
         }
@@ -129,7 +133,8 @@ public:
             imshow(nw, masked_images.at(i));
             moveWindow(sw, 0, 0);
             moveWindow(nw, 1200, 0);
-            waitKey(0);
+            waitKey(240);
+            imwrite(dir + "/" + to_string(i) + ".tif", masked_images.at(i));
         }
         destroyAllWindows();
     }

@@ -45,6 +45,7 @@ ApplicationWindow {
             elide: Text.ElideRight
             wrapMode: Text.WordWrap
             text: main_window.status_text
+            color: "ivory"
         }
 
         Button {
