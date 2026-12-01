@@ -24,13 +24,16 @@ signals:
     void statusUpdate(bool fin, QString msg);
 public:
 
+    explicit BackendEntry() {
+        connect(&watcher, &QFutureWatcher<void>::finished, this, &BackendEntry::finished);
+    }
+
     void finished() {
         emit statusUpdate(true, "Finished");
     }
 
     Q_INVOKABLE void start(const QUrl& dir_url) {
         m_dir_url = dir_url;
-        connect(&watcher, &QFutureWatcher<void>::finished, this, &BackendEntry::finished);
         const QFuture<void> future = QtConcurrent::run(&BackendEntry::segment_and_track, this);
         watcher.setFuture(future);
     }
@@ -56,12 +59,12 @@ public:
             Seg::aio(s_image);
             segmented_images.push_back(s_image);
         }
-        Vis::visualize(original_images);
         vector<vector<TNode*>> trellis;
         vector<pair<TNode*, deque<TNode*>>> paths;
         Trellis::construct_trellis(segmented_images, trellis);
         Viterbi::run_viterbi(trellis, paths);
         Vis::visualize(original_images, segmented_images, paths);
+        Trellis::destroy_trellis(trellis);
     }
 };
 

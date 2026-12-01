@@ -6,9 +6,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_PREFIX_PATH "C:\\Qt\\6.12.0\\msvc2022_64\\lib\\cmake")
-find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Core)
-
 set(OpenCV_DIR "C:/Users/jcrtv/opencv/build")
+include(InstallRequiredSystemLibraries)
+find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Core)
 find_package(OpenCV REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.10)

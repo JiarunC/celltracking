@@ -101,6 +101,12 @@ public:
                     if (parent) {
                         const auto c_parent_node = dynamic_cast<CNode*>(parent);
                         c_parent_node->mitosis = 1;
+                        for (size_t i=0;i<c_parent_node->links.size()-1;i++) {
+                            // update migrations in forest
+                            if (c_parent_node->links[i] == previous_node) {
+                                c_parent_node->migrations[i] = 1;
+                            }
+                        }
                     } else {
                         const auto c_node = dynamic_cast<CNode*>(previous_node);
                         c_node->enter = 1;
@@ -121,7 +127,7 @@ public:
                     if (previous_node) {
                         if (previous_node->name == 'c') {
                             const auto frame = c_node->frame;
-                            const YNode* y_node;
+                            YNode* y_node;
                             if (frame == 1) {
                                 y_node = dynamic_cast<YNode*>(trellis.at(frame).back());
                             } else {
@@ -133,15 +139,16 @@ public:
                                     c_node->migrations[i] = 1;
                                 }
 
+                                auto& dest = c_node->links.at(i);
+
                                 // for each link to CNode
                                 // add a mitosis arc from the Y Node of current frame to destination
-                                if (y_node->multi_links.find(previous_node) != y_node->multi_links.end()) {
-                                    auto pair_map = y_node->multi_links.at(previous_node);
-                                    pair_map.insert(pair(cur_node, -1.0));
+                                if (y_node->multi_links.find(dest) != y_node->multi_links.end()) {
+                                    y_node->multi_links.at(dest).insert(pair(cur_node, -1.0));
                                 } else {
-                                    auto map = y_node->multi_links;
-                                    auto [inserted_it, snd] = map.insert(pair(previous_node, unordered_map<TNode*, double>()));
-                                    auto pair_map = inserted_it->second;
+                                    auto& map = y_node->multi_links;
+                                    auto [inserted_it, snd] = map.insert(pair(dest, unordered_map<TNode*, double>()));
+                                    auto& pair_map = inserted_it->second;
                                     pair_map.insert(pair(cur_node, -1.0));
                                 }
                             }
@@ -193,7 +200,7 @@ public:
                         const auto c_node = dynamic_cast<CNode*>(node);
 
                         const auto frame = c_node->frame;
-                        const YNode* y_node;
+                        YNode* y_node;
                         if (frame == 1) {
                             y_node = dynamic_cast<YNode*>(trellis.at(frame).back());
                         } else {
@@ -230,9 +237,9 @@ public:
                             }
 
                             if (y_node->multi_links.find(nf_c_node) != y_node->multi_links.end()) {
-                                if (auto map = y_node->multi_links.at(nf_c_node); map.find(c_node) != map.end()) {
+                                if (auto& map = y_node->multi_links.at(nf_c_node); map.find(c_node) != map.end()) {
 
-                                    auto pr_s_forest = c_node->mitosis ? c_node->pr_s1 : c_node->pr_s0;
+                                    const auto pr_s_forest = c_node->mitosis ? numeric_limits<double>::infinity() : c_node->pr_s0;
 
                                     // weight at i is already updated
                                     map.at(c_node) = c_node->weights.at(i) + log(c_node->pr_s1) - log(pr_s_forest);
