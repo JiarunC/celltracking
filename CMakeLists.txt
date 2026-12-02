@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 4.4)
 
 project(CellTrack VERSION 0.1 LANGUAGES CXX)
 
@@ -56,6 +56,10 @@ target_link_libraries(celltrack
 
 target_include_directories(celltrack
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend
+)
+
+install(IMPORTED_RUNTIME_ARTIFACTS opencv_world
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
 install(TARGETS celltrack
