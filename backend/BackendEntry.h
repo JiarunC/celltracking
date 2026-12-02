@@ -20,9 +20,13 @@ class BackendEntry : public QObject {
 private:
     QFutureWatcher<void> watcher;
     QUrl m_dir_url;
+
+    vector<Mat> original_images = vector<Mat>();
+    vector<Mat> segmented_images = vector<Mat>();
+
 public:
 signals:
-    void statusUpdate(bool fin, QString msg);
+    void statusUpdate(unsigned activity, QString msg);
 public:
 
     explicit BackendEntry() {
@@ -30,19 +34,14 @@ public:
     }
 
     void finished() {
-        emit statusUpdate(true, "Finished.\n Results written to parent folder (/res)");
+        emit statusUpdate(2, "Tracking Finished.\n Results written to parent folder (/res)");
     }
 
-    Q_INVOKABLE void start(const QUrl& dir_url) {
+    Q_INVOKABLE void try_segment(const QUrl& dir_url) {
         m_dir_url = dir_url;
-        const QFuture<void> future = QtConcurrent::run(&BackendEntry::segment_and_track, this);
-        watcher.setFuture(future);
-    }
-
-    void segment_and_track() const {
         vector<string> image_paths;
-        vector<Mat> original_images;
-        vector<Mat> segmented_images;
+        original_images.clear();
+        segmented_images.clear();
 
         const auto dir = m_dir_url.toLocalFile().toStdString();
 
@@ -60,6 +59,17 @@ public:
             Seg::aio(s_image);
             segmented_images.push_back(s_image);
         }
+        emit statusUpdate(1, "Segmentation Completed!");
+
+        Vis::visualize(original_images, segmented_images);
+    }
+
+    Q_INVOKABLE void start_tracking() {
+        const QFuture<void> future = QtConcurrent::run(&BackendEntry::segment_and_track, this);
+        watcher.setFuture(future);
+    }
+
+    void segment_and_track() const {
         vector<vector<TNode*>> trellis;
         vector<pair<TNode*, deque<TNode*>>> paths;
         Trellis::construct_trellis(segmented_images, trellis);

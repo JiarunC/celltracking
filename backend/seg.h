@@ -15,19 +15,19 @@ public:
         bilateralFilter(dst, src, distance, sigma_color, sigma_space);
     }
 
-    static void apply_threshold(Mat& src) {
+    static void apply_threshold(Mat& src, const double rel = 0.8) {
         src.convertTo(src, CV_8U);
         auto th = threshold(src, src, 0, 255, THRESH_BINARY + THRESH_TRIANGLE + THRESH_DRYRUN);
-        threshold(src, src, th * .8, 255, THRESH_BINARY);
+        threshold(src, src, th * rel, 255, THRESH_BINARY);
     }
 
-    static void apply_morph(Mat& src) {
+    static void apply_morph(Mat& src, const int width = 5) {
         // needs to be dynamic
-        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(2,3));
-        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(2,3));
+        auto kernel_close = getStructuringElement(MORPH_ELLIPSE, Size(width,width+1));
+        auto kernel_open = getStructuringElement(MORPH_ELLIPSE, Size(width,width+1));
         morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 1);
-        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 2);
-        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 2);
+        morphologyEx(src, src, MORPH_CLOSE, kernel_close, Point(-1,-1), 3);
+        morphologyEx(src, src, MORPH_OPEN, kernel_open, Point(-1,-1), 3);
     }
 
     static void prepare_segmentation(Mat& src, Mat& sure_bg, Mat& sure_fg, Mat& tbd) {
@@ -71,10 +71,10 @@ public:
         and the different detected regions each being a different unsigned int
         Input/Output Format: CV_16UC1
     */
-    static void aio(Mat& src) {
+    static void aio(Mat& src, const double rel = 0.8, const int width = 5) {
         apply_blur(src);
-        apply_threshold(src);
-        apply_morph(src);
+        apply_threshold(src, rel);
+        apply_morph(src, width);
         Mat sure_bg, sure_fg, tbd;
         prepare_segmentation(src, sure_bg, sure_fg, tbd);
         segment(src, sure_fg, tbd);

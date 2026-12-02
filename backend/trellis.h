@@ -120,8 +120,8 @@ public:
                 c_node->pr_c1 = id1 / sum;
                 c_node->pr_c2 = id2 / sum;
 
-                c_node->pr_s0 = 0.97;
-                c_node->pr_s1 = 0.03;
+                c_node->pr_s0 = 0.7;
+                c_node->pr_s1 = 0.3;
 
                 const auto min_to_border = min({
                     c_node->centroid.first,

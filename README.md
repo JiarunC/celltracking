@@ -14,13 +14,13 @@
     Nodes have forward links and weights
     Everything is mostly as described in the paper
 
-## Usage
-    Double click to open the release installer binary
-    Install
-    Find and open the installed app
-    The app contains further instructions
-
 ## Issues
-    Phase Correlation
     Segmentation Morph needs to be dynamic
-    Mitosis Tuning
+    Mitosis Tuning - Billy
+
+## Usage
+* Download the release binary
+* Double click to open the release installer binary
+* Install
+* Find and open the installed app
+* The app contains further instructions

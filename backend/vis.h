@@ -29,8 +29,25 @@ public:
     static void visualize(const vector<Mat>& original_images) {
         constexpr char ow[] = "Original Images";
         for (const auto& image : original_images) {
-            imshow(ow, image);
+            Mat display_image;
+            normalize(image, display_image, 0, 255, NORM_MINMAX, CV_8U);
+            imshow(ow, display_image);
             waitKey(0);
+        }
+        destroyAllWindows();
+    }
+
+    static void visualize(const vector<Mat>& original_images, const vector<Mat>& segmented_images) {
+        constexpr char ow[] = "Original Images";
+        constexpr char sw[] = "Segmented Images";
+        for (size_t i = 0; i<original_images.size(); i++) {
+            Mat display_image;
+            normalize(original_images.at(i), display_image, 0, 255, NORM_MINMAX, CV_8U);
+            imshow(ow, display_image);
+            Mat display_s_image;
+            normalize(segmented_images.at(i), display_s_image, 0, 255, NORM_MINMAX, CV_8U);
+            imshow(sw, display_s_image);
+            waitKey(60);
         }
         destroyAllWindows();
     }
@@ -133,7 +150,7 @@ public:
             imshow(nw, masked_images.at(i));
             moveWindow(sw, 0, 0);
             moveWindow(nw, 1200, 0);
-            waitKey(240);
+            waitKey(120);
             imwrite(dir + "/" + to_string(i) + ".tif", masked_images.at(i));
         }
         destroyAllWindows();
