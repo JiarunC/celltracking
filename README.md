@@ -14,10 +14,6 @@
     Nodes have forward links and weights
     Everything is mostly as described in the paper
 
-## Issues
-    Segmentation Morph needs to be dynamic
-    Mitosis Tuning - Billy
-
 ## Usage
 * Download the release binary
 * Double click to open the release installer binary
