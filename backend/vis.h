@@ -148,8 +148,6 @@ public:
             normalize(segmented_images.at(i), s_n_image, 0, 255, NORM_MINMAX, CV_8U);
             imshow(sw, s_n_image);
             imshow(nw, masked_images.at(i));
-            moveWindow(sw, 0, 0);
-            moveWindow(nw, 1200, 0);
             waitKey(120);
             imwrite(dir + "/" + to_string(i) + ".tif", masked_images.at(i));
         }
