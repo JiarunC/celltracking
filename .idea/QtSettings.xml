@@ -7,8 +7,8 @@
         <entry key="Release">
           <value>
             <PerProfileState>
-              <option name="myQmlPath" value="$PROJECT_DIR$/../../../../Qt/6.12.0/msvc2022_64/qml" />
-              <option name="myQtBinPath" value="$PROJECT_DIR$/../../../../Qt/6.12.0/msvc2022_64/bin" />
+              <option name="myQmlPath" value="/opt/homebrew/share/qt/qml" />
+              <option name="myQtBinPath" value="/opt/homebrew/bin" />
             </PerProfileState>
           </value>
         </entry>

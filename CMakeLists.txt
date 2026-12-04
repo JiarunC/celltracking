@@ -5,8 +5,8 @@ project(CellTrack VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(CMAKE_PREFIX_PATH "C:\\Qt\\6.12.0\\msvc2022_64\\lib\\cmake")
-set(OpenCV_DIR "C:/Users/jcrtv/opencv/build")
+set(CMAKE_PREFIX_PATH ${QT_PATH})
+# set(OpenCV_DIR ${})
 include(InstallRequiredSystemLibraries)
 find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Core)
 find_package(OpenCV REQUIRED)
@@ -21,9 +21,10 @@ endif()
 qt_add_executable(celltrack
     main.cpp
 )
-
-target_compile_options(celltrack PUBLIC "/Zc:__cplusplus")
-add_compile_options(/Zc:__cplusplus)
+if (MSVC)
+    target_compile_options(celltrack PUBLIC "/Zc:__cplusplus")
+    add_compile_options(/Zc:__cplusplus)
+endif ()
 
 qt_add_qml_module(celltrack
     URI CT
@@ -58,9 +59,11 @@ target_include_directories(celltrack
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend
 )
 
-install(IMPORTED_RUNTIME_ARTIFACTS opencv_world
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+if (WIN32)
+    install(IMPORTED_RUNTIME_ARTIFACTS opencv_world
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif ()
 
 install(TARGETS celltrack
     BUNDLE DESTINATION .

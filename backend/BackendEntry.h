@@ -20,6 +20,8 @@ class BackendEntry : public QObject {
 private:
     QFutureWatcher<void> watcher;
     QUrl m_dir_url;
+    vector<vector<TNode *>> m_trellis = vector<vector<TNode *>>();
+    vector<pair<TNode *, deque<TNode *>>> paths = vector<pair<TNode *, deque<TNode *>>>();
 
     vector<Mat> original_images = vector<Mat>();
     vector<Mat> segmented_images = vector<Mat>();
@@ -34,6 +36,7 @@ public:
     }
 
     void finished() {
+        visualize_and_write();
         emit statusUpdate(2, "Tracking Finished.\n Results written to parent folder (/res)");
     }
 
@@ -69,22 +72,25 @@ public:
         watcher.setFuture(future);
     }
 
-    void segment_and_track() const {
-        vector<vector<TNode*>> trellis;
-        vector<pair<TNode*, deque<TNode*>>> paths;
-        Trellis::construct_trellis(segmented_images, trellis);
-        Viterbi::run_viterbi(trellis, paths);
+    void segment_and_track() {
+        m_trellis.clear();
+        paths.clear();
+        Trellis::construct_trellis(segmented_images, m_trellis);
+        Viterbi::run_viterbi(m_trellis, paths);
+    }
+
+    void visualize_and_write() {
         auto tmp_url = m_dir_url.adjusted(QUrl::StripTrailingSlash);
         tmp_url = tmp_url.resolved(QUrl(".."));
         const QDir tmp_dir = tmp_url.toLocalFile();
         if (!tmp_dir.mkpath("res")) {
-            Trellis::destroy_trellis(trellis);
+            Trellis::destroy_trellis(m_trellis);
             return;
         }
         tmp_url = tmp_url.resolved(QUrl("res"));
         tmp_url = tmp_url.adjusted(QUrl::StripTrailingSlash);
         Vis::visualize(original_images, segmented_images, paths, tmp_url.toLocalFile().toStdString());
-        Trellis::destroy_trellis(trellis);
+        Trellis::destroy_trellis(m_trellis);
     }
 };
 
